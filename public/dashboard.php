@@ -206,6 +206,70 @@ function dashboardUrl(
     align-items: center;
 
     gap: 9px;
+    width: 100%;
+}
+
+/* Keep desktop actions grouped together beside the feed filters. */
+.dashboard-controls > .dashboard-control-group:first-child {
+    flex: 0 0 auto;
+    min-width: 0;
+}
+
+.dashboard-refresh-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    margin-left: 0;
+    padding: 0;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.dashboard-refresh-button:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #111827;
+}
+
+.dashboard-refresh-button:focus-visible {
+    outline: 3px solid rgba(59, 130, 246, .28);
+    outline-offset: 2px;
+}
+
+.dashboard-refresh-button:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.dashboard-refresh-icon {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dashboard-refresh-button.is-refreshing .dashboard-refresh-icon {
+    animation: dashboard-refresh-spin .7s linear infinite;
+}
+
+@keyframes dashboard-refresh-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-refresh-button.is-refreshing .dashboard-refresh-icon {
+        animation: none;
+    }
 }
 
 .dashboard-primary-button {
@@ -440,6 +504,11 @@ function dashboardUrl(
         width: 100%;
     }
 
+    /* On mobile, keep Refresh at the far right of the action row. */
+    .dashboard-refresh-button {
+        margin-left: auto;
+    }
+
     .dashboard-primary-button {
         flex: 1 1 0;
         width: auto;
@@ -597,6 +666,20 @@ if ($page === 'social_feed'):
                         <span>Follow</span>
                     </a>
 
+                    <button
+                        type="button"
+                        class="dashboard-refresh-button"
+                        id="dashboardRefreshButton"
+                        title="Refresh Feed"
+                        aria-label="Refresh Feed"
+                        onclick="refreshDashboardFeed(this)"
+                    >
+                        <svg class="dashboard-refresh-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path d="M20 11a8 8 0 1 0-2.3 6.7" />
+                            <path d="M20 4v7h-7" />
+                        </svg>
+                    </button>
+
                 </div>
 
             </div>
@@ -709,6 +792,16 @@ switch ($page) {
 }
 
 ?>
+
+<script>
+function refreshDashboardFeed(button) {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.classList.add('is-refreshing');
+    // Reload the current URL, preserving selected feed filters and tags.
+    window.location.reload();
+}
+</script>
 
 <?php
 include '../includes/footer.php';

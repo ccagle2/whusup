@@ -92,6 +92,9 @@ try {
             user_profiles.profile_picture_url,
             user_profiles.bio,
             user_profiles.is_private,
+            user_profiles.city,
+            user_profiles.state,
+            user_profiles.country,
 
             COUNT(DISTINCT post_likes.id) AS like_count,
             COUNT(DISTINCT post_comments.id) AS comment_count,
@@ -143,7 +146,10 @@ try {
             user_profiles.display_name,
             user_profiles.profile_picture_url,
             user_profiles.bio,
-            user_profiles.is_private
+            user_profiles.is_private,
+            user_profiles.city,
+            user_profiles.state,
+            user_profiles.country
 
         $order_sql
 

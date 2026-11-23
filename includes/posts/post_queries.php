@@ -138,6 +138,9 @@ if (!function_exists('loadSinglePostData')) {
                 up.profile_picture_url,
                 up.bio,
                 up.is_private,
+                up.city,
+                up.state,
+                up.country,
 
                 (
                     SELECT COUNT(*)
@@ -218,6 +221,9 @@ if (!function_exists('loadTagPostData')) {
                 up.profile_picture_url,
                 up.bio,
                 up.is_private,
+                up.city,
+                up.state,
+                up.country,
 
                 (
                     SELECT COUNT(*)
@@ -329,6 +335,9 @@ if (!function_exists('loadSearchPostData')) {
                 up.profile_picture_url,
                 up.bio,
                 up.is_private,
+                up.city,
+                up.state,
+                up.country,
 
                 (
                     SELECT COUNT(*)

@@ -52,7 +52,11 @@ try {
                 SELECT COUNT(*)
                 FROM post_comments pc
                 JOIN posts p ON p.id = pc.post_id
-                WHERE p.user_id = :user_id_comments_owner
+                LEFT JOIN post_comments parent_pc
+                    ON parent_pc.id = pc.parent_comment_id
+                   AND parent_pc.post_id = pc.post_id
+                WHERE (p.user_id = :user_id_comments_owner
+                       OR parent_pc.user_id = :user_id_reply_owner)
                 AND pc.user_id != :user_id_comments_actor
                 AND pc.created_at > :last_read_comments
             )
@@ -74,6 +78,7 @@ try {
         ':last_read_likes' => $lastReadAt,
 
         ':user_id_comments_owner' => $user_id,
+        ':user_id_reply_owner' => $user_id,
         ':user_id_comments_actor' => $user_id,
         ':last_read_comments' => $lastReadAt,
 

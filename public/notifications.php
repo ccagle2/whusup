@@ -207,7 +207,7 @@ try {
         New Notifications
         These match the navbar badge logic:
         - new non-user likes on the user's posts
-        - new non-user comments on the user's posts
+        - new comments on the user's posts or replies to the user's comments
         - new followers
     */
     $stmt = $pdo->prepare("
@@ -227,7 +227,10 @@ try {
                 FROM post_comments pc
                 INNER JOIN posts p
                     ON p.id = pc.post_id
-                WHERE p.user_id = :comments_owner
+                LEFT JOIN post_comments parent_pc
+                    ON parent_pc.id = pc.parent_comment_id
+                   AND parent_pc.post_id = pc.post_id
+                WHERE (p.user_id = :comments_owner OR parent_pc.user_id = :reply_parent_owner)
                 AND pc.user_id <> :comments_actor
                 AND pc.created_at > :last_read_comments
             ) AS new_comments,
@@ -248,6 +251,7 @@ try {
         ':last_read_likes' => $last_read_at,
 
         ':comments_owner' => $user_id,
+        ':reply_parent_owner' => $user_id,
         ':comments_actor' => $user_id,
         ':last_read_comments' => $last_read_at,
 
@@ -276,11 +280,15 @@ try {
             pc.comment_body,
             p.title AS post_title,
             p.body AS post_body,
-            commenter.display_name AS commenter_name
+            commenter.display_name AS commenter_name,
+            CASE WHEN parent_pc.user_id = :reply_type_owner THEN 1 ELSE 0 END AS is_reply_to_you
         FROM post_comments pc
         INNER JOIN posts p ON p.id = pc.post_id
+        LEFT JOIN post_comments parent_pc
+            ON parent_pc.id = pc.parent_comment_id
+           AND parent_pc.post_id = pc.post_id
         LEFT JOIN user_profiles commenter ON commenter.user_id = pc.user_id
-        WHERE p.user_id = :post_owner
+        WHERE (p.user_id = :post_owner OR parent_pc.user_id = :reply_owner)
           AND pc.user_id <> :comment_actor
           AND pc.created_at > :previous_read_at
         ORDER BY pc.created_at DESC, pc.id DESC
@@ -289,6 +297,8 @@ try {
 
     $stmt->execute([
         ':post_owner' => $user_id,
+        ':reply_owner' => $user_id,
+        ':reply_type_owner' => $user_id,
         ':comment_actor' => $user_id,
         ':previous_read_at' => $last_read_at
     ]);
@@ -595,12 +605,12 @@ include '../includes/navbar.php';
         <?php endif; ?>
 
         <div class="notifications-section-header">
-            <h2 class="notifications-section-title">New Comments on Your Posts</h2>
+            <h2 class="notifications-section-title">New Comments &amp; Replies</h2>
             <span class="notifications-section-kicker">Since your last visit</span>
         </div>
 
         <?php if (empty($new_comment_items)): ?>
-            <p class="notifications-comment-empty">No new comments on your posts since your last visit.</p>
+            <p class="notifications-comment-empty">No new comments or replies since your last visit.</p>
         <?php else: ?>
             <div class="notifications-comment-list">
                 <?php foreach ($new_comment_items as $item): ?>
@@ -608,7 +618,7 @@ include '../includes/navbar.php';
                         $postTitle = trim((string) ($item['post_title'] ?? ''));
                         if ($postTitle === '') {
                             $postTitle = trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($item['post_body'] ?? ''))));
-                            $postTitle = $postTitle === '' ? 'Your post' : (strlen($postTitle) > 90 ? substr($postTitle, 0, 90) . '…' : $postTitle);
+                            $postTitle = $postTitle === '' ? 'Post' : (strlen($postTitle) > 90 ? substr($postTitle, 0, 90) . '…' : $postTitle);
                         }
                         $commentPreview = trim(preg_replace('/\s+/u', ' ', (string) ($item['comment_body'] ?? '')));
                         if (strlen($commentPreview) > 130) {
@@ -616,10 +626,13 @@ include '../includes/navbar.php';
                         }
                         $commenterName = trim((string) ($item['commenter_name'] ?? '')) ?: 'Someone';
                         $postUrl = '/post.php?id=' . (int) $item['post_id'];
+                        $activityText = !empty($item['is_reply_to_you'])
+                            ? ' replied to your comment'
+                            : ' commented on your post';
                     ?>
                     <a class="notifications-comment-item" href="<?= htmlspecialchars($postUrl, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="notifications-comment-top">
-                            <span class="notifications-comment-person"><?= htmlspecialchars($commenterName, ENT_QUOTES, 'UTF-8') ?> commented on your post</span>
+                            <span class="notifications-comment-person"><?= htmlspecialchars($commenterName . $activityText, ENT_QUOTES, 'UTF-8') ?></span>
                             <span class="notifications-comment-time"><?= htmlspecialchars(time_ago($item['created_at']), ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                         <div class="notifications-comment-post"><?= htmlspecialchars($postTitle, ENT_QUOTES, 'UTF-8') ?></div>
@@ -631,7 +644,7 @@ include '../includes/navbar.php';
                 <?php endforeach; ?>
             </div>
             <?php if ($new_comments > count($new_comment_items)): ?>
-                <p class="notifications-section-description">Showing the latest <?= count($new_comment_items) ?> of <?= (int) $new_comments ?> new comments.</p>
+                <p class="notifications-section-description">Showing the latest <?= count($new_comment_items) ?> of <?= (int) $new_comments ?> new comments and replies.</p>
             <?php endif; ?>
         <?php endif; ?>
 
@@ -641,7 +654,7 @@ include '../includes/navbar.php';
         </div>
 
         <p class="notifications-section-description">
-            These are recent likes, comments, and followers that happened since you last opened this page.
+            These are recent likes, comments, replies, and followers that happened since you last opened this page.
         </p>
 
         <div class="notifications-new-summary">
@@ -665,7 +678,7 @@ include '../includes/navbar.php';
                     <div class="notifications-mini-number">
                         <?= htmlspecialchars((string) $new_comments) ?>
                     </div>
-                    <div class="notifications-mini-label">New Comments</div>
+                    <div class="notifications-mini-label">New Comments &amp; Replies</div>
                 </div>
 
                 <div class="notifications-mini-stat">

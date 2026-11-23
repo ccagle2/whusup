@@ -4,7 +4,7 @@
  * Whusup Groups Directory
  *
  * A group is automatically recognized when at least
- * two posts share the same normalized tag.
+ * three posts share the same normalized tag.
  *
  * No separate groups table or membership is required.
  */
@@ -67,7 +67,7 @@ try {
     /*
      * Load qualifying groups.
      *
-     * - At least two posts per group.
+     * - At least three posts per group.
      * - Case-insensitive grouping.
      * - Count distinct contributors.
      * - Show the most recent post date.
@@ -96,7 +96,7 @@ try {
 
         GROUP BY LOWER(TRIM(LEADING '#' FROM TRIM(tag)))
 
-        HAVING COUNT(*) >= 2
+        HAVING COUNT(*) >= 3
           AND LOCATE(LOWER(:group_search), LOWER(MIN(TRIM(tag)))) > 0
 
         ORDER BY
@@ -513,7 +513,8 @@ include '../includes/navbar.php';
         </h1>
 
         <p class="whusup-groups-description">
-            Connect with others through shared interests.
+            Connect with others through shared interests.<br>
+            Groups are created organically when at least 3 posts share the same tag.
         </p>
     </header>
 

@@ -56,7 +56,7 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
         border: 0;
         border-radius: 0;
         background: transparent;
-        color: inherit;
+        color: #5C6670;
         font: inherit;
         font-weight: inherit;
         line-height: inherit;
@@ -69,7 +69,7 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
     .recent-post-author-button:hover,
     .recent-post-author-button:active,
     .recent-post-author-button:focus {
-        color: inherit;
+        color: #5C6670;
         background: transparent;
         text-decoration: none;
         box-shadow: none;
@@ -221,6 +221,28 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
         line-height: 1.68;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
+    }
+
+    .whusup-bio-modal-location {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.45rem;
+        margin-top: 1rem;
+        color: #6b7280;
+        font-size: 0.88rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    .whusup-bio-modal-location[hidden] {
+        display: none;
+    }
+
+    .whusup-bio-modal-location svg {
+        flex: 0 0 auto;
+        width: 1rem;
+        height: 1rem;
+        margin-top: 0.15rem;
     }
 
     .whusup-bio-modal-text.is-empty {
@@ -701,6 +723,7 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
         let modalElement = null;
         let modalTitle = null;
         let modalText = null;
+        let modalLocation = null;
         let closeButton = null;
         let lastTrigger = null;
 
@@ -745,6 +768,13 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
                             class="whusup-bio-modal-text"
                             id="whusup-bio-modal-text"
                         ></p>
+                        <div class="whusup-bio-modal-location" id="whusup-bio-modal-location" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+                                <circle cx="12" cy="10" r="2.5"></circle>
+                            </svg>
+                            <span id="whusup-bio-modal-location-text"></span>
+                        </div>
                     </div>
                 </section>
             `;
@@ -753,6 +783,7 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
 
             modalTitle = modalElement.querySelector('#whusup-bio-modal-title');
             modalText = modalElement.querySelector('#whusup-bio-modal-text');
+            modalLocation = modalElement.querySelector('#whusup-bio-modal-location');
             closeButton = modalElement.querySelector('.whusup-bio-modal-close');
 
             return modalElement;
@@ -768,6 +799,10 @@ function renderPostCards($recent_posts, $comments_by_post, $post_images_by_post,
             const authorBio = String(
                 trigger.dataset.authorBio || ''
             ).trim();
+
+            const authorLocation = String(trigger.dataset.authorLocation || '').trim();
+            modalLocation.hidden = authorLocation === '';
+            modalLocation.querySelector('#whusup-bio-modal-location-text').textContent = authorLocation;
 
             lastTrigger = trigger;
             modalTitle.textContent = authorName || 'User';
@@ -1055,6 +1090,16 @@ if (empty($render_single_post_card)) {
                     ? trim((string) ($post['bio'] ?? ''))
                     : '';
 
+                // Use only explicitly public account location fields.
+                $authorLocationParts = $profileIsPublic
+                    ? array_filter([
+                        trim((string) ($post['city'] ?? '')),
+                        trim((string) ($post['state'] ?? '')),
+                        trim((string) ($post['country'] ?? ''))
+                    ], static function ($value) { return $value !== ''; })
+                    : [];
+                $authorLocation = implode(', ', $authorLocationParts);
+
                 $name_parts = explode(' ', $authorName);
                 $first_initial = strtoupper(substr($name_parts[0], 0, 1));
                 $last_initial = '';
@@ -1112,7 +1157,8 @@ if (empty($render_single_post_card)) {
                         type="button"
                         class="recent-post-author-button"
                         data-author-name="<?= htmlspecialchars($authorDisplayName, ENT_QUOTES, 'UTF-8') ?>"
-                        data-author-bio="<?= htmlspecialchars($authorBio, ENT_QUOTES, 'UTF-8') ?>"
+                         data-author-bio="<?= htmlspecialchars($authorBio, ENT_QUOTES, 'UTF-8') ?>"
+                         data-author-location="<?= htmlspecialchars($authorLocation, ENT_QUOTES, 'UTF-8') ?>"
                         aria-label="View <?= htmlspecialchars($authorDisplayName, ENT_QUOTES, 'UTF-8') ?>'s bio"
                     >
                         <?= htmlspecialchars($authorDisplayName) ?>
