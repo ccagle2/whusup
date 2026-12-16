@@ -740,8 +740,8 @@ body > .footer-custom {
             <p class="about-lead">
                 <p>
                 Whusup is a public facing social media site with no ads, no paid for content and no complex algorithms 
-                attempting to hook you to the site. Instead of spending our time figuring out how to monetize your 
-                content, we spend our time adding features we believe you will like. 
+                trying to hook you to the site. We intentionally try to keep the site clean, intuitive and easy to use. The goal is 
+                to provide a forum where anyone can ask a question or share interesting content completely free from censorship.
                 </p>
 
                 <p>
@@ -751,12 +751,12 @@ body > .footer-custom {
                 </p>
 
                 <p>
-                The only rules on the site are no porn, no threats / violence and no malicious links. 
-                Basically don't hurt other people. 
-                Other than that, everything is free game and we highly encourage freedom of speech. Your account or post 
-                will not be removed because some admin or site owner doesn't like it - in fact groups are user generated and 
-                don't even have admins. If you want to start a group, simply tag your post with something unique and it will 
-                appear in the search results all grouped together. 
+                The rules on the site are no porn, no threats / violence and no malicious links. Also no sexual exploitation of any kind.
+                Basically don't hurt other people. Breaking these rules is immediate grounds for removing your post and possibly your account. 
+                Other than that, everything is free game and we highly encourage freedom of speech and thought. Your account or post 
+                will not be removed because an admin or site owner doesn't like it - in fact groups are user generated and 
+                do not have admins. Groups are started through tagging your posts - when the site identifies enough posts with the same tag, a 
+                group organically starts. To add your post to an existing group, simply tag with the group name.
                 </p>
 
                 <p>
@@ -773,7 +773,7 @@ body > .footer-custom {
             </h2>
 
             <p class="feedback-intro">
-                Does something suck or is there a new feature you would like? Let us know. 
+                Tell us what you'd like - we take feedback very seriously.
             </p>
 
             <?php if ($feedbackSuccess !== ''): ?>

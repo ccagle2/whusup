@@ -82,6 +82,10 @@ try {
             user_profiles.display_name AS name,
             user_profiles.profile_picture_url,
             user_profiles.bio,
+            user_profiles.city,
+            user_profiles.state,
+            user_profiles.country,
+            user_profiles.is_private,
 
             (
                 SELECT COUNT(*)
@@ -145,6 +149,10 @@ try {
             user_profiles.display_name AS name,
             user_profiles.profile_picture_url,
             user_profiles.bio,
+            user_profiles.city,
+            user_profiles.state,
+            user_profiles.country,
+            user_profiles.is_private,
 
             (
                 SELECT COUNT(*)
@@ -730,6 +738,24 @@ try {
 }
 
 
+.person-bio-location {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.45rem;
+    margin-top: 1rem;
+    color: #6b7280;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.person-bio-location svg {
+    flex: 0 0 auto;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.15rem;
+}
+
 .person-bio[hidden] {
     display: none !important;
 }
@@ -1244,6 +1270,14 @@ body.profile-image-modal-open {
                 $friendBio =
                     trim((string) ($friend['bio'] ?? ''));
 
+                $friendLocation = ((int) ($friend['is_private'] ?? 1) === 0)
+                    ? implode(', ', array_filter([
+                        trim((string) ($friend['city'] ?? '')),
+                        trim((string) ($friend['state'] ?? '')),
+                        trim((string) ($friend['country'] ?? ''))
+                    ], static fn($value) => $value !== ''))
+                    : '';
+
                 ?>
 
                 <div
@@ -1253,6 +1287,7 @@ body.profile-image-modal-open {
                     data-profile-picture-url="<?= htmlspecialchars($friendImageKey) ?>"
                     data-follower-count="<?= htmlspecialchars((string) $friendFollowers) ?>"
                     data-bio="<?= htmlspecialchars($friendBio, ENT_QUOTES, 'UTF-8') ?>"
+                    data-location="<?= htmlspecialchars($friendLocation, ENT_QUOTES, 'UTF-8') ?>"
                 >
 
                     <?php if (!empty($friendImageUrl)): ?>
@@ -1330,6 +1365,9 @@ body.profile-image-modal-open {
                                 ? $friendBio
                                 : 'No bio yet.'
                         ) ?>
+                        <?php if ($friendLocation !== ''): ?>
+                            <div class="person-bio-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span><?= htmlspecialchars($friendLocation) ?></span></div>
+                        <?php endif; ?>
                     </div>
 
                 </div>
@@ -1415,6 +1453,14 @@ body.profile-image-modal-open {
                 $personBio =
                     trim((string) ($person['bio'] ?? ''));
 
+                $personLocation = ((int) ($person['is_private'] ?? 1) === 0)
+                    ? implode(', ', array_filter([
+                        trim((string) ($person['city'] ?? '')),
+                        trim((string) ($person['state'] ?? '')),
+                        trim((string) ($person['country'] ?? ''))
+                    ], static fn($value) => $value !== ''))
+                    : '';
+
                 ?>
 
                 <div
@@ -1424,6 +1470,7 @@ body.profile-image-modal-open {
                     data-profile-picture-url="<?= htmlspecialchars($personImageKey) ?>"
                     data-follower-count="<?= htmlspecialchars((string) $personFollowers) ?>"
                     data-bio="<?= htmlspecialchars($personBio, ENT_QUOTES, 'UTF-8') ?>"
+                    data-location="<?= htmlspecialchars($personLocation, ENT_QUOTES, 'UTF-8') ?>"
                 >
 
                     <?php if (!empty($personImageUrl)): ?>
@@ -1501,6 +1548,9 @@ body.profile-image-modal-open {
                                 ? $personBio
                                 : 'No bio yet.'
                         ) ?>
+                        <?php if ($personLocation !== ''): ?>
+                            <div class="person-bio-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span><?= htmlspecialchars($personLocation) ?></span></div>
+                        <?php endif; ?>
                     </div>
 
                 </div>
@@ -1879,6 +1929,12 @@ document.addEventListener(
                     user.bio || ""
                 ).trim();
 
+            const location = Number(user.is_private ?? 1) === 0
+                ? [user.city, user.state, user.country]
+                    .map(value => String(value || "").trim())
+                    .filter(Boolean).join(", ")
+                : String(user.location || "");
+
             const imageUrl =
                 getProfileImageUrl(
                     profilePictureUrl
@@ -1907,6 +1963,8 @@ document.addEventListener(
 
             card.dataset.bio =
                 bio;
+
+            card.dataset.location = location;
 
 
             /*
@@ -2015,7 +2073,7 @@ document.addEventListener(
                 <div
                     class="person-bio"
                     hidden
-                >${escapeHtml(bioText)}</div>
+                 >${escapeHtml(bioText)}${location ? `<div class="person-bio-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>${escapeHtml(location)}</span></div>` : ""}</div>
             `;
 
 
@@ -2082,7 +2140,10 @@ document.addEventListener(
 
                 bio:
                     row?.dataset.bio
-                    || ""
+                    || "",
+
+                location:
+                    row?.dataset.location || ""
             };
         }
 

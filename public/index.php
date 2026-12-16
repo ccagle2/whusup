@@ -9,6 +9,9 @@ if (!empty($_SESSION['user_id'])) {
     exit;
 }
 
+// The homepage provides its own guest authentication buttons.
+$showGuestCard = true;
+
 include '../includes/header.php';
 include '../includes/navbar.php';
 

@@ -37,11 +37,11 @@ try {
 }
 
 /*
- * Keep text moderation intentionally narrow.
+ * Lightweight, server-side text moderation.
  *
- * Ordinary language, mild profanity, and legitimate discussions about
- * sensitive subjects are allowed. Only high-confidence spam phrases and
- * commonly abused URL shorteners are blocked here.
+ * Keep ordinary language, mild profanity and legitimate discussions
+ * about sensitive subjects allowed. Block known spam domains and
+ * high-confidence promotional combinations, not sensitive words alone.
  */
 $blocked_words = [
     'crypto giveaway',
@@ -58,8 +58,27 @@ $blocked_link_patterns = [
     '/(?:https?:\/\/)?(?:www\.)?is\.gd\//i'
 ];
 
-function contains_blocked_content($text, $blocked_words, $blocked_link_patterns) {
-    $lowerText = mb_strtolower($text, 'UTF-8');
+function contains_blocked_content($text, $blocked_words, $blocked_link_patterns, &$reason = null) {
+    $reason = null;
+
+    if (!mb_check_encoding($text, 'UTF-8')) {
+        $reason = 'invalid_text_encoding';
+        return true;
+    }
+
+    // Normalize a copy for matching only; never change the stored post.
+    $normalized = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    if (class_exists('Normalizer')) {
+        $unicodeNormalized = Normalizer::normalize($normalized, Normalizer::FORM_KC);
+        if ($unicodeNormalized !== false) {
+            $normalized = $unicodeNormalized;
+        }
+    }
+
+    $normalized = preg_replace('/\p{Cf}+/u', '', $normalized);
+    $normalized = preg_replace('/[\p{Z}\s]+/u', ' ', $normalized);
+    $lowerText = mb_strtolower(trim($normalized), 'UTF-8');
 
     foreach ($blocked_words as $word) {
         $word = mb_strtolower(trim($word), 'UTF-8');
@@ -68,12 +87,47 @@ function contains_blocked_content($text, $blocked_words, $blocked_link_patterns)
         $pattern = '/(?<![\p{L}\p{N}_])' . preg_quote($word, '/') . '(?![\p{L}\p{N}_])/iu';
 
         if (preg_match($pattern, $lowerText)) {
+            $reason = 'blocked_spam_phrase';
             return true;
         }
     }
 
     foreach ($blocked_link_patterns as $pattern) {
-        if (preg_match($pattern, $text)) {
+        if (preg_match($pattern, $text) || preg_match($pattern, $lowerText)) {
+            $reason = 'blocked_link_shortener';
+            return true;
+        }
+    }
+
+    // Known promotional domains. Match bare domains and subdomains too,
+    // but not unrelated longer domain names containing the same text.
+    $blockedDomains = [
+        'escortnation.co'
+    ];
+
+    foreach ($blockedDomains as $domain) {
+        $pattern = '~(?<![\p{L}\p{N}_-])' . preg_quote($domain, '~')
+            . '(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}_-])~iu';
+
+        if (preg_match($pattern, $lowerText)) {
+            $reason = 'blocked_promotional_domain';
+            return true;
+        }
+    }
+
+    // A sensitive topic alone is not a reason to reject a post.
+    $servicePattern = '~\b(?:call[ -]+girls?|female[ -]+escorts?|male[ -]+escorts?|adult[ -]+escorts?|escort[ -]+services?|escort[ -]+agenc(?:y|ies)|sexual[ -]+services?|sex[ -]+services?|paid[ -]+sexual[ -]+services?)\b~iu';
+
+    if (preg_match($servicePattern, $lowerText)) {
+        // Strong commercial wording, separate from ordinary discussion.
+        $offerPattern = '~\b(?:book[ -]+now|book[ -]+(?:an?[ -]+|your[ -]+|our[ -]+)?(?:escorts?|call[ -]+girls?)|available[ -]+for[ -]+bookings?|accepting[ -]+bookings?|(?:contact|message|call|dm|text)[ -]+(?:us|me)[ -]+for[ -]+(?:rates|prices|pricing|bookings?|appointments?)|(?:browse|view)[ -]+our[ -]+(?:escorts?|call[ -]+girls?|listings?|profiles?))\b~iu';
+
+        // External link or direct contact signal provides additional
+        // evidence that the text is a solicitation rather than discussion.
+        $contactPattern = '~(?:\b(?:https?://|www\.)[^\s<>]+|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}(?=[:/?#\s)\],.!;]|$)|\b(?:whatsapp|telegram)\b|(?<!\d)(?:\+?\d[\s().-]*){7,15}(?!\d))~iu';
+
+        if (preg_match($offerPattern, $lowerText) && preg_match($contactPattern, $lowerText)) {
+            $reason = 'sexual_service_promotion';
             return true;
         }
     }
@@ -405,7 +459,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message = "Post cannot exceed 2,000 characters.";
     } elseif (mb_strlen($tag, 'UTF-8') > 30) {
         $message = "Tag cannot exceed 30 characters.";
-    } elseif (contains_blocked_content($combinedContent, $blocked_words, $blocked_link_patterns)) {
+    } elseif (contains_blocked_content($combinedContent, $blocked_words, $blocked_link_patterns, $moderationReason)) {
+        // Log only the rule category, never the submitted text or contact details.
+        error_log('Post text moderation blocked submission: ' . $moderationReason);
         $message = "Your post contains content or links that are not allowed.";
     } else {
 

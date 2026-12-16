@@ -201,7 +201,7 @@ if (!empty($_SESSION['user_id'])) {
             <h1>What's up?</h1>
 
             <p>
-                Ask a question or share something interesting.<br>
+                Share something cool.<br>
                 Sign up to post, follow and curate your feed.
             </p>
         </div>

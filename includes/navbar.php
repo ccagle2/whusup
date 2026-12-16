@@ -5,6 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 $is_logged_in = !empty($_SESSION['user_id']);
+$showNavbarGuestAuth = !$is_logged_in && empty($showGuestCard);
 
 $is_search_page =
     basename($_SERVER['PHP_SELF'] ?? '') === 'search.php';
@@ -311,6 +312,54 @@ $logo_href = $is_logged_in
     border-color: #374151;
 }
 
+/* Guest authentication actions */
+.nav-btn-guest-login {
+    background: #ffffff;
+    color: #111827;
+    border-color: #111827;
+}
+.nav-btn-guest-login:hover {
+    background: #f3f4f6;
+    color: #111827;
+}
+.nav-btn-guest-signup {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #dc2626;
+}
+.nav-btn-guest-signup:hover {
+    background: #b91c1c;
+    color: #ffffff;
+    border-color: #b91c1c;
+}
+.nav-btn-guest-about {
+    background: transparent;
+    color: #5C6670;
+    border-color: transparent;
+    font-weight: 600;
+}
+.nav-btn-guest-about:hover {
+    color: #111827;
+    text-decoration: underline;
+}
+@media (min-width: 992px) {
+    .navbar-guest-divider {
+        flex: 0 0 1px;
+        height: 28px;
+        background: #d1d5db;
+        margin: 0 4px;
+    }
+    .nav-btn-guest-about {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+}
+@media (max-width: 991px) {
+    .navbar-guest-divider {
+        display: none;
+    }
+}
+
 /* Log Out */
 
 .nav-btn-danger {
@@ -532,7 +581,7 @@ $logo_href = $is_logged_in
 
         flex-direction: column !important;
 
-        align-items: stretch;
+        align-items: center;
 
         width: 100%;
 
@@ -542,7 +591,8 @@ $logo_href = $is_logged_in
     }
 
     .nav-modern-btn {
-        width: 100%;
+        width: 75%;
+        max-width: 320px;
 
         min-height: 45px;
 
@@ -721,11 +771,29 @@ $logo_href = $is_logged_in
                         Log Out
                     </a>
 
+                <?php elseif ($showNavbarGuestAuth): ?>
+
+                    <a
+                        href="/login.php"
+                        class="nav-modern-btn nav-btn-guest-login"
+                    >
+                        Log In
+                    </a>
+
+                    <a
+                        href="/signup.php"
+                        class="nav-modern-btn nav-btn-guest-signup"
+                    >
+                        Sign Up
+                    </a>
+
+                    <span class="navbar-guest-divider" aria-hidden="true"></span>
+
                 <?php endif; ?>
 
                 <a
                     href="/about.php"
-                    class="nav-modern-btn nav-btn-light"
+                    class="nav-modern-btn <?= $showNavbarGuestAuth ? 'nav-btn-guest-about' : 'nav-btn-light' ?>"
                 >
                     About
                 </a>

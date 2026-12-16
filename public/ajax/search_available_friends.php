@@ -45,6 +45,10 @@ try {
 
             user_profiles.profile_picture_url,
             user_profiles.bio,
+             user_profiles.city,
+             user_profiles.state,
+             user_profiles.country,
+             user_profiles.is_private,
 
             (
                 SELECT COUNT(*)
